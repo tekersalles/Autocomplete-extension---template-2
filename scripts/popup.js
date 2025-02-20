@@ -96,19 +96,90 @@ class PopupManager {
     }
 
     handleSavePattern() {
-        const patternName = prompt('Digite um nome para este padrão:');
-        if (!patternName) return;
+        const modal = document.createElement('div');
+        modal.className = 'modal';
 
-        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-            chrome.tabs.sendMessage(tabs[0].id, {
-                action: 'savePattern',
-                patternName: patternName
-            }, (response) => {
-                if (response && response.success) {
-                    this.loadPatterns(); // Recarrega a lista após salvar
-                    this.showStatus(`Padrão "${patternName}" salvo com sucesso!`);
-                }
-            });
+        modal.innerHTML = `
+            <h3 class="modal-title">Salvar Padrão</h3>
+            <input type="text" id="patternNameInput" class="modal-input" placeholder="Nome do padrão">
+            <div class="modal-buttons">
+                <button id="cancelButton" class="modal-button modal-button-cancel">Cancelar</button>
+                <button id="confirmButton" class="modal-button modal-button-confirm">Salvar</button>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        const input = modal.querySelector('#patternNameInput');
+        const cancelButton = modal.querySelector('#cancelButton');
+        const confirmButton = modal.querySelector('#confirmButton');
+
+        // Focus no input
+        input.focus();
+
+        // Handler para o botão cancelar
+        cancelButton.addEventListener('click', () => {
+            modal.remove();
+        });
+
+        // Handler para o botão confirmar
+        confirmButton.addEventListener('click', () => {
+            const patternName = input.value.trim();
+            if (patternName) {
+                chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+                    chrome.tabs.sendMessage(tabs[0].id, {
+                        action: 'savePattern',
+                        patternName: patternName
+                    }, (response) => {
+                        if (response && response.success) {
+                            this.loadPatterns();
+                            this.showStatus(`Padrão "${patternName}" salvo com sucesso!`);
+                            this.downloadPattern(patternName); // Chama a função de download
+                        }
+                    });
+                });
+                modal.remove();
+            } else {
+                this.showStatus('Digite um nome para o padrão');
+            }
+        });
+
+        // Fechar modal com Esc
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                modal.remove();
+            }
+        });
+
+        // Confirmar com Enter
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                confirmButton.click();
+            }
+        });
+    }
+
+    downloadPattern(patternName) {
+        chrome.storage.local.get(['savedPatterns'], (data) => {
+            if (data.savedPatterns && data.savedPatterns[patternName]) {
+                const patternData = data.savedPatterns[patternName];
+                const jsonStr = JSON.stringify(patternData, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+
+                const downloadLink = document.createElement('a');
+                downloadLink.href = url;
+                downloadLink.download = `${patternName}.json`;
+
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+
+                URL.revokeObjectURL(url);
+                this.showStatus(`Padrão "${patternName}" baixado com sucesso!`);
+            } else {
+                this.showStatus('Erro ao baixar o padrão');
+            }
         });
     }
 

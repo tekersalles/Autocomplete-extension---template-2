@@ -76,7 +76,7 @@ class FormManager {
     showNotification(message) {
         const notification = document.createElement('div');
         notification.style.cssText = `
-      position: fixed;
+      position: center;
       top: 20px;
       right: 20px;
       padding: 10px 20px;
