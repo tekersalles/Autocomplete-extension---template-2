@@ -1,0 +1,34 @@
+{
+  "cargo": "teste",
+  "cnpj": "07.065.562/0001-62",
+  "cpf": "331.597.880-83",
+  "email": "teste@teste",
+  "estipulante": "01",
+  "nomeCompleto": "teste",
+  "politicamenteExposto": "Sim",
+  "razaoSocial": "teste",
+  "subestipulante": "02",
+  "comentarios": "teste",
+  "numeroSusepPorto": "teste",
+  "tipoCapital": "Capital Especifico",
+  "dataNascimento": "01/01/2000",
+  "nacionalidade": "Brasileira",
+  "estadoCivil": "Solteiro",
+  "profissao": "teste",
+  "rendaMensal": "R$ 1.000,00",
+  "endereco": {
+    "cep": "00000-000",
+    "cidade": "teste",
+    "complemento": "teste",
+    "estado": "teste",
+    "logradouro": "teste",
+    "numero": "teste",
+    "pais": "teste",
+    "tipoResidencia": "teste"
+  },
+  "telefone": {
+    "celular": "11 99999-9999",
+    "comercial": "11 99999-9999",
+    "residencial": "11 99999-9999"
+  }
+}
