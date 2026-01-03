@@ -2,269 +2,311 @@ class PopupManager {
     constructor() {
         this.initializeElements();
         this.initializeEventListeners();
-        this.importDefaultPatterns();
-        this.loadPatterns();
+        this.initialize();
+    }
+
+    async initialize() {
+        try {
+            // Primeiro tentamos carregar os padrões existentes
+            await this.loadPatterns();
+            // Depois importamos os padrões padrão
+            await this.importDefaultPatterns();
+        } catch (error) {
+            console.error('Erro na inicialização:', error);
+            this.showStatus('Erro ao carregar padrões. Por favor, recarregue a extensão.', 'error');
+        }
     }
 
     initializeElements() {
         this.saveButton = document.getElementById('savePattern');
         this.fillButton = document.getElementById('fillForm');
-        this.exportButton = document.getElementById('exportData');
+        this.exportAllButton = document.getElementById('exportAllData'); // Renomeado de exportButton
         this.patternSelect = document.getElementById('patternSelect');
         this.statusElement = document.getElementById('status');
+        this.deletePatternButton = document.getElementById('deletePattern');
+        this.downloadPatternButton = document.getElementById('downloadPattern');
     }
 
     initializeEventListeners() {
         this.saveButton.addEventListener('click', () => this.handleSavePattern());
         this.fillButton.addEventListener('click', () => this.handleFillForm());
-        this.exportButton.addEventListener('click', () => this.handleExportData());
-        this.patternSelect.addEventListener('change', () => this.handlePatternSelect());
+        this.exportAllButton.addEventListener('click', () => this.handleExportAllData());
+        this.patternSelect.addEventListener('change', () => this.handlePatternSelectChange());
+        this.deletePatternButton.addEventListener('click', () => this.handleDeletePattern());
+        this.downloadPatternButton.addEventListener('click', () => this.handleDownloadSelectedPattern());
     }
 
     async importDefaultPatterns() {
         try {
-            const patterns = {};
-            const dataDir = await this.getDataDirectory();
-
-            const files = await this.readDirectoryEntries(dataDir);
-            for (const file of files) {
-                if (file.name.endsWith('.json')) {
-                    const fileResponse = await fetch(chrome.runtime.getURL(`data/${file.name}`));
-                    if (fileResponse.ok) {
-                        const data = await fileResponse.json();
-                        const patternName = file.name.replace('.json', '');
-                        patterns[patternName] = data;
-                    } else {
-                        console.error(`Erro ao carregar o arquivo ${file.name}: ${fileResponse.statusText}`);
-                    }
-                }
+            // Envia mensagem para o background script carregar os padrões
+            const response = await chrome.runtime.sendMessage({ action: 'loadPatterns' });
+            if (response.success) {
+                console.log('Padrões importados com sucesso');
+                // Recarrega os padrões para atualizar a interface
+                this.loadPatterns();
+            } else {
+                console.error('Erro ao importar padrões:', response.error);
             }
-
-            chrome.storage.local.get(['savedPatterns'], (data) => {
-                const existingPatterns = data.savedPatterns || {};
-                const mergedPatterns = { ...existingPatterns, ...patterns };
-
-                chrome.storage.local.set({ savedPatterns: mergedPatterns }, () => {
-                    console.log('Padrões carregados:', mergedPatterns);
-                    this.loadPatterns();
-                });
-            });
         } catch (error) {
-            console.error('Erro ao carregar arquivos JSON:', error);
-            this.showStatus('Erro ao carregar padrões');
+            console.error('Erro ao tentar importar padrões:', error);
         }
     }
 
-    getDataDirectory() {
-        return new Promise((resolve, reject) => {
-            chrome.runtime.getPackageDirectoryEntry((root) => {
-                root.getDirectory('data', {}, resolve, reject);
-            });
-        });
-    }
-
-    readDirectoryEntries(directory) {
-        return new Promise((resolve, reject) => {
-            const reader = directory.createReader();
-            reader.readEntries(resolve, reject);
-        });
-    }
-
-    loadPatterns() {
-        console.log('Iniciando carregamento de padrões...');
-        chrome.storage.local.get(['savedPatterns'], (result) => {
-            const patterns = result.savedPatterns || {};
-            console.log('Padrões carregados:', patterns);
-
-            // Limpa o select
-            this.patternSelect.innerHTML = '<option value="">Selecione um padrão...</option>';
-
-            // Adiciona cada padrão como uma opção
-            Object.keys(patterns).forEach(patternName => {
-                const option = document.createElement('option');
-                option.value = patternName;
-                option.textContent = patternName;
-                this.patternSelect.appendChild(option);
-            });
-
-            if (Object.keys(patterns).length > 0) {
-                this.showStatus(`${Object.keys(patterns).length} padrão(ões) carregado(s)`);
+    async loadPatterns() {
+        try {
+            // Envia mensagem para o background script buscar os padrões
+            const response = await chrome.runtime.sendMessage({ action: 'getPatterns' });
+            if (response.success) {
+                const patterns = response.patterns;
+                this.updatePatternSelect(patterns);
             } else {
-                this.showStatus('Nenhum padrão encontrado');
+                console.error('Erro ao carregar padrões:', response.error);
             }
+        } catch (error) {
+            console.error('Erro ao carregar padrões:', error);
+        }
+    }
+
+    updatePatternSelect(patterns) {
+        // Limpa o select
+        while (this.patternSelect.options.length > 1) {
+            this.patternSelect.remove(1);
+        }
+
+        // Adiciona as opções
+        Object.keys(patterns).forEach(patternName => {
+            const option = document.createElement('option');
+            option.value = patternName;
+            option.textContent = patternName;
+            this.patternSelect.appendChild(option);
         });
     }
 
     handleSavePattern() {
         const modal = document.createElement('div');
         modal.className = 'modal';
-
         modal.innerHTML = `
-            <h3 class="modal-title">Salvar Padrão</h3>
+            <h3 class="modal-title">Salvar Padrão Atual</h3>
             <input type="text" id="patternNameInput" class="modal-input" placeholder="Nome do padrão">
             <div class="modal-buttons">
                 <button id="cancelButton" class="modal-button modal-button-cancel">Cancelar</button>
                 <button id="confirmButton" class="modal-button modal-button-confirm">Salvar</button>
             </div>
         `;
-
         document.body.appendChild(modal);
 
         const input = modal.querySelector('#patternNameInput');
         const cancelButton = modal.querySelector('#cancelButton');
         const confirmButton = modal.querySelector('#confirmButton');
-
-        // Focus no input
         input.focus();
 
-        // Handler para o botão cancelar
-        cancelButton.addEventListener('click', () => {
+        const closeModal = () => {
             modal.remove();
-        });
+            document.removeEventListener('keydown', escListener);
+        };
 
-        // Handler para o botão confirmar
+        const escListener = (e) => {
+            if (e.key === 'Escape') closeModal();
+        };
+        document.addEventListener('keydown', escListener);
+
+        cancelButton.addEventListener('click', closeModal);
+
         confirmButton.addEventListener('click', () => {
             const patternName = input.value.trim();
             if (patternName) {
                 chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+                    if (tabs.length === 0 || !tabs[0].id) {
+                        this.showStatus('Não foi possível comunicar com a aba ativa.');
+                        return;
+                    }
                     chrome.tabs.sendMessage(tabs[0].id, {
                         action: 'savePattern',
                         patternName: patternName
                     }, (response) => {
+                        if (chrome.runtime.lastError) {
+                            console.error('Erro ao salvar padrão:', chrome.runtime.lastError.message);
+                            this.showStatus(`Erro: ${chrome.runtime.lastError.message}`);
+                            return;
+                        }
                         if (response && response.success) {
-                            this.loadPatterns();
+                            this.loadPatterns(); // Recarrega a lista de padrões
+                            this.patternSelect.value = patternName; // Seleciona o novo padrão
                             this.showStatus(`Padrão "${patternName}" salvo com sucesso!`);
-                            this.downloadPattern(patternName); // Chama a função de download
+                            this.toggleActionButtons(true);
+                            // Não faz o download automático aqui.
+                        } else {
+                            this.showStatus('Falha ao salvar o padrão.');
                         }
                     });
                 });
-                modal.remove();
+                closeModal();
             } else {
-                this.showStatus('Digite um nome para o padrão');
+                this.showStatus('Por favor, digite um nome para o padrão.');
+                input.focus();
             }
         });
 
-        // Fechar modal com Esc
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') {
-                modal.remove();
-            }
-        });
-
-        // Confirmar com Enter
         input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                confirmButton.click();
-            }
+            if (e.key === 'Enter') confirmButton.click();
         });
     }
 
-    downloadPattern(patternName) {
-        chrome.storage.local.get(['savedPatterns'], (data) => {
-            if (data.savedPatterns && data.savedPatterns[patternName]) {
-                const patternData = data.savedPatterns[patternName];
-                const jsonStr = JSON.stringify(patternData, null, 2);
-                const blob = new Blob([jsonStr], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
+    handleDeletePattern() {
+        const selectedPatternName = this.patternSelect.value;
+        if (!selectedPatternName) {
+            this.showStatus('Selecione um padrão para excluir.');
+            return;
+        }
 
-                const downloadLink = document.createElement('a');
-                downloadLink.href = url;
-                downloadLink.download = `${patternName}.json`;
+        // Confirmação
+        if (!confirm(`Tem certeza que deseja excluir o padrão "${selectedPatternName}"? Esta ação não pode ser desfeita.`)) {
+            return;
+        }
 
-                document.body.appendChild(downloadLink);
-                downloadLink.click();
-                document.body.removeChild(downloadLink);
+        chrome.storage.local.get(['savedPatterns', 'lastUsedPattern'], (result) => {
+            let patterns = result.savedPatterns || {};
+            if (patterns[selectedPatternName]) {
+                delete patterns[selectedPatternName];
+                const updateStorage = { savedPatterns: patterns };
 
-                URL.revokeObjectURL(url);
-                this.showStatus(`Padrão "${patternName}" baixado com sucesso!`);
+                // Se o padrão excluído era o último usado, limpa a referência
+                if (result.lastUsedPattern === selectedPatternName) {
+                    updateStorage.lastUsedPattern = ''; // Ou poderia ser o próximo da lista
+                }
+
+                chrome.storage.local.set(updateStorage, () => {
+                    if (chrome.runtime.lastError) {
+                        console.error('Erro ao excluir padrão:', chrome.runtime.lastError.message);
+                        this.showStatus(`Erro ao excluir: ${chrome.runtime.lastError.message}`);
+                        return;
+                    }
+                    this.showStatus(`Padrão "${selectedPatternName}" excluído.`);
+                    this.loadPatterns(); // Recarrega e atualiza o select
+                });
             } else {
-                this.showStatus('Erro ao baixar o padrão');
+                this.showStatus('Padrão não encontrado para exclusão.');
             }
         });
     }
 
-    handlePatternSelect() {
+    handleDownloadSelectedPattern() {
+        const selectedPatternName = this.patternSelect.value;
+        if (!selectedPatternName) {
+            this.showStatus('Selecione um padrão para baixar.');
+            return;
+        }
+
+        chrome.storage.local.get(['savedPatterns'], (data) => {
+            if (data.savedPatterns && data.savedPatterns[selectedPatternName]) {
+                const patternData = data.savedPatterns[selectedPatternName];
+                this.downloadJson(patternData, `${selectedPatternName}.json`);
+                this.showStatus(`Padrão "${selectedPatternName}" preparado para download.`);
+            } else {
+                this.showStatus('Padrão selecionado não encontrado para download.');
+            }
+        });
+    }
+
+
+    handlePatternSelectChange() {
         const selectedPattern = this.patternSelect.value;
+        this.toggleActionButtons(selectedPattern !== "");
         if (selectedPattern) {
-            this.showStatus(`Padrão "${selectedPattern}" selecionado`);
+            this.showStatus(`Padrão "${selectedPattern}" selecionado.`);
+            // Salva como último usado
+            chrome.storage.local.set({ lastUsedPattern: selectedPattern });
+        } else {
+            this.showStatus('Nenhum padrão selecionado.');
         }
     }
 
+    toggleActionButtons(enable) {
+        this.fillButton.disabled = !enable;
+        this.downloadPatternButton.disabled = !enable;
+        this.deletePatternButton.disabled = !enable;
+    }
+
     handleFillForm() {
-        const selectedPattern = this.patternSelect.value;
-        if (!selectedPattern) {
+        const selectedPatternName = this.patternSelect.value;
+        if (!selectedPatternName) {
             this.showStatus('Selecione um padrão primeiro!');
             return;
         }
 
         chrome.storage.local.get(['savedPatterns'], (result) => {
             const patterns = result.savedPatterns || {};
-            const patternData = patterns[selectedPattern];
+            const patternData = patterns[selectedPatternName];
 
             if (patternData) {
+                chrome.storage.local.set({ lastUsedPattern: selectedPatternName }); // Salva como último usado
                 chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+                    if (tabs.length === 0 || !tabs[0].id) {
+                        this.showStatus('Não foi possível comunicar com a aba ativa.');
+                        return;
+                    }
                     chrome.tabs.sendMessage(tabs[0].id, {
                         action: 'fillForm',
-                        pattern: patternData // Corrigido para enviar os dados do padrão
+                        patternName: selectedPatternName, // Envia o nome para que o content script possa buscar os dados mais recentes
+                        patternData: patternData // Pode enviar os dados diretamente também
+                    }, (response) => {
+                        if (chrome.runtime.lastError) {
+                            console.error('Erro ao preencher formulário:', chrome.runtime.lastError.message);
+                            this.showStatus(`Erro: ${chrome.runtime.lastError.message}`);
+                            return;
+                        }
+                        if (response && response.success) {
+                            this.showStatus(`Formulário preenchido com "${selectedPatternName}".`);
+                        } else {
+                            this.showStatus(response?.message || 'Falha ao preencher o formulário.');
+                        }
                     });
                 });
-                this.showStatus('Preenchendo formulário...');
-            }
-        });
-    }
-
-    handleExportData() {
-        chrome.storage.local.get(['savedPatterns'], (data) => {  // Mudando de 'formPattern' para 'savedPatterns'
-            if (data.savedPatterns) {
-                const jsonStr = JSON.stringify(data.savedPatterns, null, 2);
-                const blob = new Blob([jsonStr], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-
-                const downloadLink = document.createElement('a');
-                downloadLink.href = url;
-                downloadLink.download = 'form_patterns.json';
-
-                document.body.appendChild(downloadLink);
-                downloadLink.click();
-                document.body.removeChild(downloadLink);
-
-                URL.revokeObjectURL(url);
-                this.showStatus('Arquivo salvo em Downloads!');
             } else {
-                this.showStatus('Nenhum dado para exportar!');
+                this.showStatus('Padrão não encontrado no armazenamento.');
             }
         });
     }
 
-    sendMessageToActiveTab(message) {
-        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-            if (tabs.length === 0) {
-                this.showStatus('Nenhuma aba ativa encontrada.');
-                console.error('Nenhuma aba ativa encontrada.');
-                return;
+    handleExportAllData() {
+        chrome.storage.local.get(['savedPatterns'], (data) => {
+            if (data.savedPatterns && Object.keys(data.savedPatterns).length > 0) {
+                this.downloadJson(data.savedPatterns, 'todos_os_padroes.json');
+                this.showStatus('Todos os padrões preparados para download!');
+            } else {
+                this.showStatus('Nenhum padrão salvo para exportar!');
             }
-            chrome.tabs.sendMessage(tabs[0].id, message, (response) => {
-                console.log('Message sent to content script:', message);
-                if (chrome.runtime.lastError) {
-                    console.error('Erro ao enviar mensagem:', chrome.runtime.lastError.message);
-                    this.showStatus('Erro ao enviar mensagem: ' + chrome.runtime.lastError.message);
-                } else {
-                    console.log('Resposta do content script:', response);
-                }
-            });
         });
     }
 
-    showStatus(message) {
+    downloadJson(data, filename) {
+        const jsonStr = JSON.stringify(data, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+
+        const downloadLink = document.createElement('a');
+        downloadLink.href = url;
+        downloadLink.download = filename;
+
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+
+        URL.revokeObjectURL(url);
+    }
+
+    showStatus(message, duration = 3000) {
         this.statusElement.textContent = message;
-        setTimeout(() => {
+        if (this.statusTimeout) {
+            clearTimeout(this.statusTimeout);
+        }
+        this.statusTimeout = setTimeout(() => {
             this.statusElement.textContent = '';
-        }, 3000);
+        }, duration);
     }
 }
 
-// Inicializa o popup
 document.addEventListener('DOMContentLoaded', () => {
     const popupManager = new PopupManager();
-    popupManager.importDefaultPatterns(); // Ensure patterns are imported on load
+    // `loadPatterns` é chamado no construtor, que também atualiza os botões.
 });

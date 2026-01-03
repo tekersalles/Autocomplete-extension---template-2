@@ -1,131 +1,180 @@
 body {
-  width: 200px;
-  padding: 10px;
-  font-family: Arial, sans-serif;
-  background-color: #2c2c2c; /* Cinza escuro */
-  color: white; /* Branco */
+    background-color: #1e1e1e;
+    color: #ffffff;
+    width: 300px;
+    padding: 20px;
+    margin: 0;
+    font-family: Arial, sans-serif;
 }
 
-button {
-  width: 100%;
-  margin: 5px 0;
-  padding: 8px;
-  cursor: pointer;
-  background-color: #6a0dad; /* Roxo */
-  color: white; /* Branco */
-  border: none;
-  border-radius: 4px;
-  transition: background-color 0.3s;
-  display: block;
-  margin-left: auto;
-  margin-right: auto;
+.container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
 }
 
-button:hover {
-  background-color: #5a0c9d; /* Roxo mais escuro */
+.logo {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 10px;
 }
 
-#exportData {
-  background-color: #6a0dad; /* Roxo */
+.title {
+    color: #bb86fc;
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 24px;
 }
 
-#exportData:hover {
-  background-color: #5a0c9d; /* Roxo mais escuro */
+select#patternSelect {
+    background-color: #2d2d2d;
+    color: #ffffff;
+    padding: 8px;
+    border: 1px solid #bb86fc;
+    border-radius: 4px;
+    width: 100%;
+    margin-bottom: 15px;
+    box-sizing: border-box;
+    font-size: 14px;
+}
+
+select#patternSelect:focus {
+    outline: none;
+    border-color: #007bff; /* Azul para foco */
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+.button-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+}
+
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: opacity 0.2s;
+    width: 100%;
+    text-align: center;
+}
+
+.btn:hover {
+    opacity: 0.8;
+}
+
+.btn:active {
+    transform: translateY(0px); 
+}
+
+.btn-primary {
+    background-color: #bb86fc;
+    color: #1e1e1e;
+}
+
+.btn-secondary {
+    background-color: #bb86fc;  
+    color: #1e1e1e;            
+    border: none;            
+}
+
+.btn-secondary:hover {
+    background-color: #a175e8; 
+    opacity: 0.9;
+}
+
+.btn-danger {
+    background-color: #cf6679;
+    color: #1e1e1e;
+}
+
+.btn-info {
+    background-color: #03dac6;
+    color: #1e1e1e;
 }
 
 .status-message {
-  margin-top: 10px;
-  font-size: 12px;
-  color: #ccc; /* Cinza claro */
-  white-space: pre-line; /* Permite quebras de linha na mensagem */
+    margin-top: 15px;
+    padding: 10px;
+    border-radius: 4px;
+    background-color: #2d2d2d;
+    color: #ffffff;
+    text-align: center;
+    min-height: 20px;
 }
 
-select {
-  width: 100%;
-  margin: 5px 0;
-  padding: 8px;
-  border: 1px solid #6a0dad; /* Roxo */
-  border-radius: 4px;
-  background-color: #2c2c2c; /* Cinza escuro */
-  color: white; /* Branco */
-  cursor: pointer;
-  margin-bottom: 10px;
-}
-
-select:hover {
-  border-color: #5a0c9d; /* Roxo mais escuro */
-}
-
-select:focus {
-  outline: none;
-  border-color: #5a0c9d; /* Roxo mais escuro */
-  box-shadow: 0 0 3px rgba(106, 13, 173, 0.3); /* Roxo */
-}
-
-/* Estilos para o modal */
+/* Estilos para o modal (mantidos e levemente ajustados) */
 .modal {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background: #2c2c2c; /* Cinza escuro */
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
-  z-index: 10000;
-  width: 80%;
-  color: white; /* Branco */
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    z-index: 10000;
+    width: calc(100% - 40px); 
+    max-width: 260px; 
+    box-sizing: border-box;
+    color: #333;
 }
 
 .modal-title {
-  margin-top: 0;
-  color: white; /* Branco */
-  font-size: 16px;
-  margin-bottom: 15px;
+    margin-top: 0;
+    color: #333;
+    font-size: 16px;
+    margin-bottom: 15px;
+    text-align: center;
 }
 
 .modal-input {
-  width: 100%;
-  padding: 8px;
-  margin: 10px 0;
-  border: 1px solid #6a0dad; /* Roxo */
-  border-radius: 4px;
-  box-sizing: border-box;
-  background: #2c2c2c; /* Cinza escuro */
-  color: white; /* Branco */
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+    background: #fff;
+    color: #333;
+    font-size: 14px;
+}
+.modal-input::placeholder {
+    color: #999;
 }
 
 .modal-buttons {
-  text-align: center; /* Alterado de 'right' para 'center' */
-  margin-top: 15px;
-  display: flex;
-  justify-content: center;
-  gap: 10px; /* Espaçamento entre os botões */
+    display: flex;
+    justify-content: space-around; 
+    gap: 10px;
+    margin-top: 10px;
 }
 
 .modal-button {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  color: white;
-  min-width: 80px; /* Largura mínima para os botões */
+    padding: 10px 0; 
+    flex-grow: 1; 
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    color: white;
+    font-size: 14px;
+    text-align: center;
 }
 
 .modal-button-cancel {
-  background: #666; /* Cinza */
+    background: #6c757d; 
+}
+.modal-button-cancel:hover {
+    background: #5a6268;
 }
 
 .modal-button-confirm {
-  background: #6a0dad; /* Roxo */
+    background: #007bff;
 }
-
-/* Input placeholder color */
-.modal-input::placeholder {
-  color: #999; /* Cinza claro */
-}
-
-/* Hover effects */
-.modal-button:hover {
-  opacity: 0.9;
+.modal-button-confirm:hover {
+    background: #0056b3;
 }

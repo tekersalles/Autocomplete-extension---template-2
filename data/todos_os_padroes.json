@@ -1,0 +1,19 @@
+{
+  "Titular Pessoa Física - Dados Bancários": {
+    "banco": "033 - Banco Santander (Brasil) S.A.",
+    "digitoAgencia": "02",
+    "digitoConta": "04",
+    "numeroAgencia": "01",
+    "numeroConta": "03",
+    "tipoDeConta": "Conta Corrente"
+  },
+  "Titular Pessoa Física circle-xmark": {
+    "celular": "(18) 99790-1991",
+    "cota": "123",
+    "cpf": "408.775.518-55",
+    "email": "teste@teste.com.br",
+    "grupo": "a123",
+    "nomeCompleto": "teste",
+    "sexo": "Masculino"
+  }
+}

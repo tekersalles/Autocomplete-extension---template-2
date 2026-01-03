@@ -1,14 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Form Autocomplete template",
+  "name": "Form Autocomplete",
   "version": "1.0",
-  "description": "Autocomplete forms based on saved patterns",
-  "permissions": ["activeTab", "storage", "downloads"],
+  "description": "Extension for form autocomplete",
+  "permissions": ["activeTab", "storage", "downloads", "scripting"],
   "host_permissions": ["<all_urls>"],
-  "web_accessible_resources": [{
-    "resources": ["data/*"],
-    "matches": ["<all_urls>"]
-  }],
   "action": {
     "default_popup": "popup/popup.html"
   },
@@ -20,5 +16,9 @@
   ],
   "background": {
     "service_worker": "scripts/background.js"
-  }
+  },
+  "web_accessible_resources": [{
+    "resources": ["data/*"],
+    "matches": ["<all_urls>"]
+  }]
 }

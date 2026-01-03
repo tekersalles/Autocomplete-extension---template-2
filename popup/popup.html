@@ -1,21 +1,30 @@
 <!DOCTYPE html>
 <html>
+
 <head>
     <meta charset="UTF-8">
     <link rel="stylesheet" href="../styles/popup.css">
+    <title>Form Autocomplete</title>
 </head>
+
 <body>
-    <div style="text-align: center;">
+    <div class="container">
+        <h1 class="title">Autocompletar Formulário</h1>
+
         <select id="patternSelect">
             <option value="">Selecione um padrão...</option>
         </select>
-        <div style="text-align: center;">
-            <button id="savePattern">Salvar Padrão</button>
-            <button id="fillForm">Preencher Formulário</button>
-            <button id="exportData">Exportar Dados</button>
+
+        <div class="button-group">
+            <button id="fillForm" class="btn btn-primary">Preencher Formulário</button>
+            <button id="savePattern" class="btn btn-secondary">Salvar Padrão Atual</button>
+            <button id="downloadPattern" class="btn btn-secondary">Baixar Padrão Selecionado</button>
+            <button id="deletePattern" class="btn btn-danger">Excluir Padrão Selecionado</button>
+            <button id="exportAllData" class="btn btn-info">Exportar Todos os Padrões</button>
         </div>
     </div>
     <div class="status-message" id="status"></div>
     <script src="../scripts/popup.js"></script>
 </body>
+
 </html>
