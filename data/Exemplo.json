@@ -1,9 +1,76 @@
-{
-  "celular": "(18) 99790-1991",
-  "cota": "123",
-  "cpf": "408.775.518-55",
-  "email": "teste@teste.com.br",
-  "grupo": "a123",
-  "nomeCompleto": "teste",
-  "sexo": "Masculino"
-}
+
+[
+  {
+    "name": "numeroApoliceAllianz",
+    "type": "text",
+    "index": 1,
+    "label": "Número da Apólice Allianz",
+    "on_blur":"return async function getData() {\n  const response = await api.get(\n    `https://webapp-qa-api.hml-tech4h.com.br/allianz/produtos-corporativos/apolice-allianz-frotas?numApoliceProposta=${formData.numeroApolicePropostaAnterior}`\n  );\n\n  const getCNPJ = async (valueData) => {\n    let cnpj = valueData;\n    cnpj = cnpj?.replace(/[.-/-]/g, '');\n\n    const response = await api.get(\n      `https://webapp-qa-api.hml-tech4h.com.br/allianz/produtos-corporativos/possui-negociacao-frotas?cnpj=${cnpj}`\n    );\n\n    console.log(response)\n    if (response?.data?.data && response?.data?.data?.hasNegotiation === true) {\n      return {\n        hasNegotiation:\n          'Já existe protocolo ativo para o CNPJ informado, caso queira realizar alguma alteração recupere a negociação na sessão “Acompanhar solicitações”',\n      };\n    } else return { hasNegotiation: null };\n  };\n  \n  FormData.numeroProposta = '2'\n  if (!response?.data?.empty_message) {\n    const resultCNPJ = await getCNPJ(response?.data?.data?.apolice?.cnpj);\n\n    console.log('resultCNPJ', resultCNPJ);\n    console.log('apolice 2', response?.data?.data?.apolice?.cnpj);\n\n    return {\n      ...response?.data?.data?.apolice,\n      ...resultCNPJ,\n      errorMessageProposta: null,\n    };\n  } else if (response?.data?.empty_message) {\n    return {\n      ...response?.data?.data?.apolice,\n      errorMessageProposta: response?.data?.empty_message?.subtitle,\n    };\n  }\n};",
+    "required": "true",
+    "is_filter": false,
+    "placeholder": "Número da Apólice Allianz",
+    "view_in_resume": true
+  },
+  {
+    "name": "numeroProposta",
+    "type": "text",
+    "index": 2,
+    "label": "Número de Proposta",
+    "required": "true",
+    "is_filter": false,
+    "placeholder": "Número de Proposta",
+    "view_in_resume": true
+  },
+  {
+    "name": "nomeCorretor",
+    "type": "text",
+    "index": 3,
+    "label": "Nome do Corretor",
+    "required": "true",
+    "is_filter": false,
+    "placeholder": "Nome do Corretor",
+    "view_in_resume": true
+  },
+  {
+    "name": "nomeSegurado",
+    "type": "text",
+    "index": 4,
+    "label": "Nome do Segurado",
+    "required": "true",
+    "is_filter": false,
+    "placeholder": "Nome do Segurado",
+    "view_in_resume": true
+  },
+  {
+    "mask": "document",
+    "name": "cpfCnpjSegurado",
+    "type": "text",
+    "index": 5,
+    "label": "CPF/CNPJ do Segurado",
+    "required": "true",
+    "is_filter": false,
+    "placeholder": "CPF/CNPJ do Segurado",
+    "view_in_resume": true
+  },
+  {
+    "name": "motivoCancelamento",
+    "type": "select",
+    "index": 6,
+    "label": "Selecione o motivo do cancelamento",
+    "values": "return [\n  { label: 'Desistência do segurado', value: 'desistenciaSegurado' },\n  { label: 'Demais Motivos', value: 'demaisMotivos' }\n];",
+    "required": "true",
+    "is_filter": false,
+    "placeholder": "Selecione o motivo do cancelamento",
+    "view_in_resume": true
+  },
+  {
+    "name": "descricaoMotivo",
+    "type": "textarea",
+    "index": 7,
+    "label": "Descrição do Motivo",
+    "required": "true",
+    "is_filter": false,
+    "placeholder": "Descrição do Motivo",
+    "view_in_resume": true
+  }
+]

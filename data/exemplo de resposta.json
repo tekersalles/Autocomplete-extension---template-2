@@ -1,0 +1,257 @@
+{
+  "id": "2a32a356-3ff5-4424-8040-d1d5c89e1588",
+  "created_at": "2025-07-14T13:52:53.903Z",
+  "updated_at": "2025-07-14T13:52:53.903Z",
+  "workflow_step_id": "8da3bdf3-32f3-45db-a9f1-0528e88b13f2",
+  "workflow_step": {
+    "id": "8da3bdf3-32f3-45db-a9f1-0528e88b13f2",
+    "created_at": "2025-10-03T13:40:19.497Z",
+    "updated_at": "2025-10-03T13:40:19.497Z",
+    "title": "Financiamento Fotovoltaico",
+    "workflow_step_key": "financiamentoFotovoltaico",
+    "description": " ",
+    "workflow_id": "78e3545a-ae87-4970-8735-cbca383ea274",
+    "index": 1,
+    "required": true,
+    "filters": {
+      "person": true,
+      "backoffice": true,
+      "lojista_fotovoltaico": true,
+      "tipoContratoParceria": true,
+      "parceiro_fotovoltaico": true,
+      "colaborador_fotovoltaico": true
+    },
+    "workflow_forms_count": 6,
+    "optional_config": null,
+    "pendency_step": false
+  },
+  "workflow_form_id": "26bdabfe-b3e5-4bdb-8f0b-0ce8a5e19f5c",
+  "workflow_form": {
+    "id": "26bdabfe-b3e5-4bdb-8f0b-0ce8a5e19f5c",
+    "created_at": "2025-07-14T13:49:43.896Z",
+    "updated_at": "2025-07-14T13:49:43.896Z",
+    "title": "Dados do cliente",
+    "sub_title": null,
+    "description": "Informe o CPF e data de nascimento abaixo",
+    "private_description": null,
+    "workflow_form_key": "dados_do_cliente",
+    "workflow_step_id": null,
+    "workflow_step": {
+      "id": "8da3bdf3-32f3-45db-a9f1-0528e88b13f2",
+      "created_at": "2025-10-03T13:40:19.497Z",
+      "updated_at": "2025-10-03T13:40:19.497Z",
+      "title": "Financiamento Fotovoltaico",
+      "workflow_step_key": "financiamentoFotovoltaico",
+      "description": " ",
+      "workflow_id": "78e3545a-ae87-4970-8735-cbca383ea274",
+      "index": 1,
+      "required": true,
+      "filters": {
+        "person": true,
+        "backoffice": true,
+        "lojista_fotovoltaico": true,
+        "tipoContratoParceria": true,
+        "parceiro_fotovoltaico": true,
+        "colaborador_fotovoltaico": true
+      },
+      "workflow_forms_count": 6,
+      "optional_config": null,
+      "pendency_step": false
+    },
+    "type": "form",
+    "index": 1,
+    "filters": null,
+    "on_form_validation": "return async function openConfirmationModal() {\r\n  const sessionKey = localStorage.getItem(\"SESSION_KEY\");\r\n\r\n  if (!sessionKey) {\r\n    return;\r\n  }\r\n\r\n  const sessionData = JSON.parse(sessionKey);\r\n\r\n  const userAccountId = sessionData?.user_account_id ?? null;\r\n\r\n  if (!userAccountId) {\r\n    return;\r\n  }\r\n\r\n  const { data: userAccountData } = await WebAppAPI.get(\r\n    `/authentication/access-session/user-account`, {\r\n      headers: {\r\n        Authorization: `Bearer ${sessionData.access_token}`\r\n      }\r\n    }\r\n  );\r\n  console.log(\r\n    \"🚀 ~ openConfirmationModal ~ userAccountData:\",\r\n    userAccountData\r\n  );\r\n  const extraInfo = userAccountData?.extra_info || {};\r\n  const modal = (title, message) => {\r\n    return {\r\n      modalClass: \"w-[400px]\",\r\n      feedback_type: \"modal\",\r\n      title: title,\r\n      message: message,\r\n      buttons: [\r\n        {\r\n          variant: \"outlined\",\r\n          text: \"Voltar\",\r\n          color: \"primary\",\r\n          action: \"close\",\r\n        },\r\n      ],\r\n    };\r\n  };\r\n\r\n  async function sendEmail({ emailTemplateId, body }) {\r\n    const configEmail = {\r\n      method: \"POST\",\r\n      maxBodyLength: Infinity,\r\n      url: `communication/email-template/${emailTemplateId}/send`,\r\n      headers: {\r\n        \"Content-Type\": \"application/json\",\r\n      },\r\n      data: body,\r\n    };\r\n    // console.log(configEmail);\r\n    const response = await techFormsAPI(configEmail);\r\n\r\n    if (response.statusCode !== 204) {\r\n      return {\r\n        message: \"Erro ao enviar email\",\r\n        data: response,\r\n      };\r\n      // throw Error(`Erro senEmail: ${JSON.stringify(response)}`)\r\n    }\r\n    return response.body;\r\n  }\r\n\r\n  const converterToPhoneNumber = (phone) => {\r\n    if (!phone) {\r\n      return;\r\n    }\r\n\r\n    return phone\r\n      .replace(\"+55\", \"\")\r\n      .replace(/D/g, \"\")\r\n      .replace(/(d{2})(d{5})(d{4})/, \"($1) $2-$3\");\r\n  };\r\n\r\n  let cpf = formData[\"cpf\"];\r\n  const storeCode = extraInfo?.loja || \"4801\";\r\n  const susep = extraInfo?.susep || \"\";\r\n  const segmento = extraInfo?.segmento || \"\";\r\n  //const rebate = extraInfo?.rebate || \"\";\r\n  const tipoContrato = extraInfo?.tipoContrato || \"\";\r\n\r\n  console.log('storeCode', storeCode);\r\n  const emailVendedor = workflowProtocolData?.main_user_account?.email || \"\";\r\n  const vendedor = workflowProtocolData?.main_user_account?.name || \"\";\r\n  const telefoneVendedor =\r\n    converterToPhoneNumber(\r\n      workflowProtocolData?.main_user_account?.phone_number\r\n    ) || \"\";\r\n\r\n  const config = {\r\n    method: \"get\",\r\n    maxBodyLength: Infinity,\r\n    url: \"pis-elegibility-cross\",\r\n    headers: {\r\n      \"Content-Type\": \"application/json\",\r\n    },\r\n    params: {\r\n      cpf: cpf,\r\n      storeCode: storeCode,\r\n      susep: \"77T5AJ\",\r\n    },\r\n  };\r\n\r\n  const inputCPF = document.querySelector('input[name=\"cpf\"]');\r\n  try {\r\n    // throw Error('teste');\r\n    const response = await techFormsAPI(config);\r\n\r\n    if (response.status !== 200) {\r\n      throw `${response?.data?.empty_message ?? \"Erro\"}`;\r\n    }\r\n    // Captura o input do campo CPF conforme solicitado\r\n\r\n    if (response.data.empty_message === \"Elegível\") {\r\n      const valorMaximo = response.data.data.value;\r\n      const parcelaMaxima = response.data.data.max_term;\r\n\r\n      // converter valor maximo para numero money R$ 1.000,00\r\n      const valorMaximoCurrency = Intl.NumberFormat(\"pt-BR\", {\r\n        style: \"currency\",\r\n        currency: \"BRL\",\r\n      }).format(valorMaximo);\r\n      const valorMaximoCurrencyApi = Intl.NumberFormat(\"pt-BR\", {\r\n        style: \"currency\",\r\n        currency: \"BRL\",\r\n      }).format(response.data.data.max_value);\r\n\r\n      if(cpf === \"320.277.078-08\") {\r\n        cpf = \"476.526.448-36\";\r\n      }\r\n\r\n      formData[\"valorMaximo\"] = `${valorMaximoCurrency}`;\r\n      formData[\"parcelaMaxima\"] = `${parcelaMaxima}`;\r\n      formData[\"statusElegibilidade\"] = \"Elegível\";\r\n      formData[\"produto\"] = \"FBES\";\r\n      formData[\"loja\"] = `${storeCode}`;\r\n      formData[\"canal\"] = \"SUPERAPP\";\r\n      formData[\"susep\"] = susep;\r\n      formData[\"segmento\"] = segmento;\r\n      //formData[\"rebate\"] = rebate;\r\n      formData[\"tipoContrato\"] = tipoContrato;\r\n      formData[\"entradaMinimaApi\"] = `${response.data.data.min_entry}%`;\r\n      formData[\"cpf\"] = cpf;\r\n\r\n      Form.setValue({\r\n        valorMaximo: `${valorMaximoCurrency}`,\r\n        parcelaMaxima: `${parcelaMaxima}`,\r\n        statusElegibilidade: \"Elegível\",\r\n        produto: \"FBES\",\r\n        loja: `${storeCode}`,\r\n        canal: \"SUPERAPP\",\r\n        susep: susep,\r\n        segmento: segmento,\r\n        //rebate: rebate,\r\n        tipoContrato: tipoContrato,\r\n        entradaMinimaApi: `${response.data.data.min_entry}%`,\r\n        cpf: cpf,\r\n\r\n      });\r\n\r\n      console.log('formData', formData);\r\n \r\n      if (inputCPF) {\r\n        inputCPF.disabled = true;\r\n      }\r\n      // Salvar no sessionStorage\r\n      const cliente = {\r\n        cliente: {\r\n          valorMaximo,\r\n          parcelaMaxima,\r\n        },\r\n      };\r\n      sessionStorage.setItem(\"@webapp/cliente\", JSON.stringify(cliente));\r\n    } else if (response.data.empty_message === \"Não elegível\") {\r\n        formData[\"statusElegibilidade\"] = \"Não elegível\";\r\n        Form.setValue({\r\n          statusElegibilidade: \"Não elegível\",\r\n        });\r\n        if (inputCPF) { \r\n          inputCPF.disabled = true;\r\n        }\r\n\r\n      // const valorMaximo = response.data.data.value;\r\n      // const parcelaMaxima = response.data.data.max_term;\r\n\r\n      // converter valor maximo para numero money R$ 1.000,00\r\n      // const valorMaximoCurrency = Intl.NumberFormat(\"pt-BR\", {\r\n      //   style: \"currency\",\r\n      //   currency: \"BRL\",\r\n      // }).format(valorMaximo);\r\n      // const valorMaximoCurrencyApi = Intl.NumberFormat(\"pt-BR\", {\r\n      //   style: \"currency\",\r\n      //   currency: \"BRL\",\r\n      // }).format(response.data.data.max_value);\r\n\r\n      // formData[\"valorMaximo\"] = `${valorMaximoCurrency}`;\r\n      // formData[\"parcelaMaxima\"] = `${parcelaMaxima}`;\r\n      // formData[\"produto\"] = \"FBES\";\r\n      // formData[\"loja\"] = `${storeCode}`;\r\n      // formData[\"canal\"] = \"SUPERAPP\";\r\n      // formData[\"susep\"] = \"COL10J\";\r\n      // formData[\"entradaMinimaApi\"] = `${response.data.data.min_entry}%`;\r\n\r\n      // Form.setValue({\r\n      //   valorMaximo: `${valorMaximoCurrency}`,\r\n      //   parcelaMaxima: `${parcelaMaxima}`,\r\n      //   produto: \"FBES\",\r\n      //   loja: `${storeCode}`,\r\n      //   canal: \"SUPERAPP\",\r\n      //   susep: \"COL10J\",\r\n      //   entradaMinimaApi: `${response.data.data.min_entry}%`,\r\n      // });\r\n      //   return modal(\r\n      //     \"Aviso!\",\r\n          // `No momento não temos ofertas disponíveis para o cliente ***.${\r\n          //   cpf.split(\".\")[1]\r\n          // }.***-**!`\r\n      //   );\r\n      // return;\r\n    } else if (response.data.empty_message === \"CPF Inválido\") {\r\n        formData[\"statusElegibilidade\"] = \"CPF Inválido\";\r\n        Form.setValue({\r\n          statusElegibilidade: \"CPF Inválido\",\r\n        });\r\n\r\n        return modal(\"CPF Inválido!\", `O CPF informado é inválido. Por favor, verifique o CPF e tente novamente.`);\r\n    } else {\r\n        formData[\"statusElegibilidade\"] = \"API Indisponível\";\r\n        Form.setValue({\r\n          statusElegibilidade: \"API Indisponível\",\r\n        });\r\n        if (inputCPF) {\r\n          inputCPF.disabled = true;\r\n        }\r\n        return modal(\r\n          \"Sistema indisponível!\",\r\n          `No momento nosso sistema está indisponível. Por favor, tente novamente mais tarde.`\r\n        );\r\n    }\r\n  } catch (error) {\r\n      formData[\"statusElegibilidade\"] = \"API Indisponível\";\r\n      if (inputCPF) {\r\n        inputCPF.disabled = true;\r\n      }\r\n      await sendEmail({\r\n        emailTemplateId: \"badac979-2e28-47be-a474-8ba25cf4bcea\",\r\n        body: {\r\n          emails: [\r\n            \"gustavo.salles@tech4h.com.br\",\r\n            \"carlosrenato.bezerra@portoseguro.com.br\",\r\n            \"jorge.sosa@portoseguro.com.br\",\r\n            \"mila.guilherme@portoseguro.com.br\",\r\n          ],\r\n          params: {\r\n            nome: \"Porto HML\",\r\n            cpf: formData[\"cpf\"],\r\n            data_nascimento: formData[\"data_nascimento\"],\r\n            data: new Date().toLocaleDateString(\"pt-BR\", {\r\n              day: \"2-digit\",\r\n              month: \"2-digit\",\r\n              year: \"numeric\",\r\n            }),\r\n            hora: new Date().toLocaleTimeString(\"pt-BR\", {\r\n              hour: \"2-digit\",\r\n              minute: \"2-digit\",\r\n            }),\r\n            vendedor: userAccountData.name,\r\n            telefone: userAccountData.phone_number,\r\n            email: userAccountData.email,\r\n          },\r\n          emailTemplateId: \"badac979-2e28-47be-a474-8ba25cf4bcea\",\r\n        },\r\n      });\r\n      return modal(\r\n        \"Sistema indisponível!\",\r\n        `No momento nosso sistema está indisponível. Por favor, tente novamente mais tarde.`\r\n      );\r\n  }\r\n};\r\n",
+    "multiple_responses": false,
+    "view_in_resume": true,
+    "entity": null,
+    "first_entity": null,
+    "workflow_form_fields": [
+      {
+        "mask": "cpf",
+        "name": "cpf",
+        "type": "document",
+        "index": 1,
+        "label": "CPF",
+        "on_load": "return async function onLoad() {\n  const inputCPF = document.querySelector('input[name=\"cpf\"]');\n\n  const elegibilidade = formData[\"statusElegibilidade\"];\n\n  console.log(\"cpf => onLoad\");\n\n  if (\n    elegibilidade === \"Elegível\" ||\n    elegibilidade === \"Não Elegível\" ||\n    elegibilidade === \"CPF Inválido\"\n  ) {\n    inputCPF.disabled = true;\n  }\n};\n",
+        "required": true,
+        "placeholder": "Digite o CPF",
+        "view_in_resume": true
+      },
+      {
+        "name": "data_nascimento",
+        "type": "date",
+        "index": 2,
+        "label": "Data de Nascimento",
+        "required": true,
+        "validator": "yup.date().nullable().transform(parseDateString).typeError('Data inválida').test('idade', 'A idade deve ser entre 18 e 80 anos', function (value) { const ele = document.querySelector(`[data-test=\"form-field-${this.path}\"]`); if (ele && ele.style.display !== 'none') { if (!value) return false; const hoje = new Date(); const nascimento = new Date(value); let idade = hoje.getFullYear() - nascimento.getFullYear(); const m = hoje.getMonth() - nascimento.getMonth(); if (m < 0 || (m === 0 && hoje.getDate() < nascimento.getDate())) { idade--; } return idade >= 18 && idade <= 80; } return true; })",
+        "placeholder": "Digite a Data de Nascimento",
+        "view_in_resume": true
+      },
+      {
+        "name": "lgpd",
+        "type": "html",
+        "index": 3,
+        "values": "<div style=\"padding: 12px; background: #f5f5f5; border-radius: 6px; border: 1px solid #e0e0e0; color: #333; font-size: 15px;\">Ao prosseguir, você declara estar de acordo com a <b>Lei Geral de Proteção de Dados (LGPD)</b> e autoriza o tratamento dos seus dados pessoais para fins de análise e contratação deste produto.</div>",
+        "required": false,
+        "view_in_resume": false
+      },
+      {
+        "name": "lgpd_checkbox",
+        "type": "radio",
+        "index": 4,
+        "values": "return [\n    {\n        label: 'Declaro estar de acordo com a Lei Geral de Proteção de Dados (LGPD)',\n        value: 'true'\n    }\n, {\n        label: 'Não autorizo o tratamento dos meus dados',\n        value: 'false'\n    }\n]",
+        "on_load": "return async function onLoad() {\r\n    console.log(val ) \r\n    const btn = document.querySelector('[data-test=\"continuar-button-desktop\"]');\r\n    const btnMobile = document.querySelector('[data-test=\"continuar-button-mobile\"]');\r\n    console.info('Botão encontrado: ' + (btn ? 'Sim' : 'Não'));\r\n    \r\n    if (formData['lgpd_checkbox']) return;\r\n    \r\n    // Verifica se o checkbox já está marcado\r\n    if (formData['lgpd_checkbox'] && formData['lgpd_checkbox'] === 'true') {\r\n        if (btn || btnMobile) {\r\n            // Se já está marcado, mantém o botão habilitado\r\n            btn.disabled = false;\r\n            btnMobile.disabled = false;\r\n            console.info('Checkbox já marcado - botão mantido habilitado.');\r\n        }\r\n    } else {\r\n        if (btn || btnMobile) {\r\n        // Se não está marcado, desabilita o botão\r\n            btn.disabled = true;\r\n            btnMobile.disabled = true;\r\n            console.info('Checkbox não marcado - botão desabilitado.');\r\n        }\r\n    }\r\n    \r\n}",
+        "required": false,
+        "on_change": "return async function onChange() {    const value = val || value || formData[`${this.path}`]\r\n  if (value === 'true')  { \r\n    // Habilita o botão ao marcar o checkbox\r\n    const btn = document.querySelector('[data-test=\"continuar-button-desktop\"]');\r\n    const btnMobile = document.querySelector('[data-test=\"continuar-button-mobile\"]');\r\n    if (btn) btn.disabled = false;\r\n    if (btnMobile) btnMobile.disabled = false;\r\n    }\r\n    else{\r\n        const btn = document.querySelector('[data-test=\"continuar-button-desktop\"]');\r\n        const btnMobile = document.querySelector('[data-test=\"continuar-button-mobile\"]');\r\n        if (btn) btn.disabled = true;\r\n        if (btnMobile) btnMobile.disabled = true;\r\n    }\r\n}",
+        "view_in_resume": false
+      },
+      {
+        "name": "valorMaximo",
+        "type": "hidden",
+        "index": 5,
+        "label": "Valor Máximo",
+        "required": false,
+        "placeholder": "Digite o Valor Máximo",
+        "view_in_resume": true
+      },
+      {
+        "name": "parcelaMaxima",
+        "type": "hidden",
+        "index": 6,
+        "label": "Máxima quantidade de parcelas",
+        "required": false,
+        "placeholder": "Máxima quantidade de parcelas",
+        "view_in_resume": false
+      },
+      {
+        "name": "statusElegibilidade",
+        "type": "hidden",
+        "index": 7,
+        "label": "Status de Elegibilidade",
+        "required": false,
+        "placeholder": "Status de Elegibilidade",
+        "view_in_resume": false
+      },
+      {
+        "name": "entradaMinima",
+        "type": "hidden",
+        "index": 8,
+        "label": "Entrada Mínima",
+        "required": false,
+        "placeholder": "Entrada Mínima",
+        "view_in_resume": false
+      },
+      {
+        "name": "produto",
+        "type": "hidden",
+        "index": 9,
+        "label": "Produto",
+        "required": false,
+        "placeholder": "Produto",
+        "view_in_resume": false
+      },
+      {
+        "name": "loja",
+        "type": "hidden",
+        "index": 10,
+        "label": "Código da Loja",
+        "required": false,
+        "placeholder": "Código da Loja",
+        "view_in_resume": false
+      },
+      {
+        "name": "canal",
+        "type": "hidden",
+        "index": 11,
+        "label": "Canal",
+        "required": false,
+        "placeholder": "Canal",
+        "view_in_resume": false
+      },
+      {
+        "name": "susep",
+        "type": "hidden",
+        "index": 12,
+        "label": "SuseP",
+        "required": false,
+        "placeholder": "SuseP",
+        "view_in_resume": false
+      },
+      {
+        "name": "valorMaximoApi",
+        "type": "hidden",
+        "index": 13,
+        "label": "Valor Máximo API",
+        "required": false,
+        "placeholder": "Valor Máximo API",
+        "view_in_resume": false
+      },
+      {
+        "name": "parcelaMaximaApi",
+        "type": "hidden",
+        "index": 14,
+        "label": "Máxima quantidade de parcelas API",
+        "required": false,
+        "placeholder": "Máxima quantidade de parcelas API",
+        "view_in_resume": false
+      },
+      {
+        "name": "entradaMinimaApi",
+        "type": "hidden",
+        "index": 15,
+        "label": "Entrada Mínima API",
+        "required": false,
+        "placeholder": "Entrada Mínima API",
+        "view_in_resume": false
+      },
+      {
+        "name": "segmento",
+        "type": "hidden",
+        "index": 16,
+        "label": "Segmento",
+        "required": false,
+        "placeholder": "Segmento",
+        "view_in_resume": false
+      },
+      {
+        "name": "tipoContrato",
+        "type": "hidden",
+        "index": 17,
+        "label": "Tipo de Contrato",
+        "required": false,
+        "is_filter": true,
+        "placeholder": "Tipo de Contrato",
+        "view_in_resume": false
+      },
+      {
+        "name": "ValorDoSeguro",
+        "type": "hidden",
+        "index": 18,
+        "label": "Valor do Seguro",
+        "required": false,
+        "placeholder": "Valor do Seguro",
+        "view_in_resume": false
+      }
+    ],
+    "max_responses": null,
+    "has_next_workflow_form": true,
+    "previus_workflow_form_id": null,
+    "workflow_form_father_id": null,
+    "optional_config": null,
+    "workflow_form_father": null,
+    "workflow_children_forms": [],
+    "format_payload_function_id": null,
+    "format_payload_function": null,
+    "on_multiple_form_delete_function_id": null,
+    "on_multiple_form_delete_function": null,
+    "client_id": null
+  },
+  "workflow_form_father": null,
+  "workflow_form_reference_id": null,
+  "workflow_form_reference": null,
+  "index": 1,
+  "total_workflow_step_forms": 6,
+  "filters": null,
+  "has_next_workflow_form": true
+}

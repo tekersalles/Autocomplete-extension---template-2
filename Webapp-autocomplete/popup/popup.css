@@ -1,0 +1,21 @@
+body {
+    font-family: Arial, sans-serif;
+    padding: 10px 20px;
+    width: 250px;
+  }
+  label {
+    display: block;
+    margin: 8px 0;
+  }
+  input { width: 100%; margin-top: 2px; }
+  button {
+    margin: 10px 3px 0 0;
+    padding: 7px 12px;
+    border-radius: 3px;
+    border: none;
+    background: #1976d2;
+    color: #fff;
+    cursor: pointer;
+  }
+  button + button { background: #2e7d32; }
+  button:hover { opacity: 0.88; }

@@ -1,0 +1,6 @@
+"web_accessible_resources": [
+  {
+    "resources": ["image/teste.png"],
+    "matches": ["<all_urls>"]
+  }
+],
